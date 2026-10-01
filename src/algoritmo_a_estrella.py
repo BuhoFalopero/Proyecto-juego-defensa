@@ -17,19 +17,27 @@ def cargar_datos(nombre_archivo_relativo):
         project_root = os.path.dirname(script_dir) # Raíz del proyecto
         ruta_completa = os.path.join(project_root, nombre_archivo_relativo)
 
-        with open(ruta_completa, 'r') as f:
+        with open(ruta_completa, 'r', encoding='utf-8') as f:
             for i, linea in enumerate(f):
                 fila = []
-                for j, char in enumerate(linea.strip()):
+                for j, char in enumerate(linea.rstrip('\r\n')):
                     if char == 'S':
+                        if inicio is not None:
+                            raise ValueError("El mapa debe tener un único inicio 'S'.")
                         inicio = (i, j)
                     elif char == 'E':
+                        if fin is not None:
+                            raise ValueError("El mapa debe tener un único destino 'E'.")
                         fin = (i, j)
+                    elif char not in '.X':
+                        raise ValueError(f"Carácter no válido '{char}' en la fila {i + 1}.")
                     fila.append(char)
                 mapa.append(fila)
-        print(f"Mapa '{nombre_archivo_relativo}' cargado correctamente.")
+        if not mapa or not mapa[0] or any(len(fila) != len(mapa[0]) for fila in mapa):
+            raise ValueError("El mapa debe ser rectangular y no estar vacío.")
         if inicio is None or fin is None:
-             print("Advertencia: No se encontró 'S' (inicio) o 'E' (fin) en el mapa.")
+            raise ValueError("El mapa debe incluir exactamente un inicio 'S' y un destino 'E'.")
+        print(f"Mapa '{nombre_archivo_relativo}' cargado correctamente.")
         return mapa, inicio, fin
     except FileNotFoundError:
         print(f"Error: No se encontró el archivo de mapa en '{ruta_completa}'")
@@ -121,5 +129,4 @@ def buscar_camino(mapa, inicio, fin, estrategia="a_estrella"):
                         contador += 1
                         heapq.heappush(lista_abierta, (prioridad, contador, vecino_pos))
 
-    print(f"No se encontró un camino para la estrategia '{estrategia}'.")
     return None, nodos_explorados, -1
